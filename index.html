@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>奶油脆皮捏捏樂 Crispy Butter Squishy</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 50% 35%, #fffdf8 0%, #f4ece0 65%, #e5d8c5 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      height: 100dvh;
+      overflow: hidden;
+      color: #5c4b3b;
+    }
+
+    /* 頂部控制列 */
+    .top-bar {
+      width: 100%;
+      max-width: 480px;
+      padding: 16px 20px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .title-box h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #4a3a2a;
+    }
+
+    .title-box p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #8c7762;
+    }
+
+    .controls-right {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px solid #e0d2c0;
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #5c4b3b;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(92, 75, 59, 0.08);
+      transition: transform 0.1s ease, background 0.2s;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* 畫布區域 */
+    .canvas-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .hint-badge {
+      position: absolute;
+      bottom: 12px;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(6px);
+      padding: 6px 14px;
+      border-radius: 16px;
+      font-size: 12px;
+      color: #7d6854;
+      pointer-events: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      transition: opacity 0.4s ease;
+    }
+
+    /* 底部操作區 */
+    .bottom-bar {
+      width: 100%;
+      max-width: 480px;
+      padding: 10px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .flavor-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .flavor-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .flavor-btn.active {
+      transform: scale(1.18);
+      border-color: #6e5641;
+    }
+
+    .recoat-btn {
+      width: 100%;
+      max-width: 280px;
+      padding: 13px 20px;
+      border: none;
+      border-radius: 26px;
+      background: linear-gradient(135deg, #ffdf78 0%, #f5bd41 100%);
+      color: #4d3818;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      box-shadow: 0 6px 16px rgba(224, 168, 46, 0.35), inset 0 2px 2px rgba(255,255,255,0.6);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .recoat-btn:active {
+      transform: scale(0.96);
+      box-shadow: 0 3px 8px rgba(224, 168, 46, 0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="title-box">
+      <h1>🧈 奶油脆皮捏捏樂</h1>
+      <p id="status-text">已捏碎 0% 脆皮 · 慢回彈聲控版</p>
+    </div>
+    <div class="controls-right">
+      <button class="pill-btn" id="crisp-btn">❄️ 冰鎮超脆</button>
+      <button class="pill-btn" id="sound-btn">🔊 音效開</button>
+    </div>
+  </div>
+
+  <div class="canvas-wrapper">
+    <canvas id="squishyCanvas"></canvas>
+    <div class="hint-badge" id="hint-badge">👆 按壓或滑動捏碎脆皮，放開看慢回彈</div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="flavor-row">
+      <button class="flavor-btn active" data-flavor="butter" style="background: #f6e58d;" title="原味奶油"></button>
+      <button class="flavor-btn" data-flavor="strawberry" style="background: #ffb8c6;" title="草莓牛奶"></button>
+      <button class="flavor-btn" data-flavor="matcha" style="background: #b8d89c;" title="抹茶生巧"></button>
+      <button class="flavor-btn" data-flavor="blueberry" style="background: #b8c9f5;" title="藍莓優格"></button>
+    </div>
+    <button class="recoat-btn" id="recoat-btn">✨ 重新裹上一層新脆皮</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('squishyCanvas');
+    const ctx = canvas.getContext('2d');
+    const statusText = document.getElementById('status-text');
+    const hintBadge = document.getElementById('hint-badge');
+    const recoatBtn = document.getElementById('recoat-btn');
+    const soundBtn = document.getElementById('sound-btn');
+    const crispBtn = document.getElementById('crisp-btn');
+
+    // 口味設定
+    const FLAVORS = {
+      butter: {
+        name: 'BUTTER',
+        bodyLight: '#fff6be',
+        bodyMid: '#f5df7b',
+        bodyDark: '#dfc04d',
+        textColor: 'rgba(82, 118, 148, 0.36)',
+        shellFill: 'rgba(255, 253, 245, 0.62)',
+        shellEdge: 'rgba(255, 255, 255, 0.92)'
+      },
+      strawberry: {
+        name: 'STRAWBERRY',
+        bodyLight: '#ffe1e8',
+        bodyMid: '#f8b4c4',
+        bodyDark: '#df859b',
+        textColor: 'rgba(150, 55, 82, 0.32)',
+        shellFill: 'rgba(255, 248, 250, 0.64)',
+        shellEdge: 'rgba(255, 255, 255, 0.92)'
+      },
+      matcha: {
+        name: 'MATCHA',
+        bodyLight: '#e3f2d3',
+        bodyMid: '#b5d694',
+        bodyDark: '#87ae63',
+        textColor: 'rgba(55, 88, 42, 0.34)',
+        shellFill: 'rgba(250, 254, 246, 0.64)',
+        shellEdge: 'rgba(255, 255, 255, 0.92)'
+      },
+      blueberry: {
+        name: 'BLUEBERRY',
+        bodyLight: '#e4ebff',
+        bodyMid: '#b4c5f5',
+        bodyDark: '#7f96d8',
+        textColor: 'rgba(56, 72, 130, 0.34)',
+        shellFill: 'rgba(248, 250, 255, 0.64)',
+        shellEdge: 'rgba(255, 255, 255, 0.92)'
+      }
+    };
+
+    const CRISP_MODES = [
+      { label: '❄️ 冰鎮超脆', freqBase: 2600, q: 4.5, radius: 52 },
+      { label: '🧈 常溫香脆', freqBase: 1900, q: 3.2, radius: 60 },
+      { label: '🍯 微軟糖衣', freqBase: 1350, q: 2.2, radius: 68 }
+    ];
+
+    let currentFlavor = FLAVORS.butter;
+    let crispIndex = 0;
+    let soundEnabled = true;
+
+    // Web Audio API 合成 ASMR 音效
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // 合成「喀嚓」脆皮裂開聲
+    function playCrackSound(intensity = 1) {
+      if (!soundEnabled) return;
+      initAudio();
+      const now = audioCtx.currentTime;
+      const mode = CRISP_MODES[crispIndex];
+
+      // 產生短促白噪音脈衝模擬脆殼斷裂
+      const burstCount = Math.floor(2 + Math.random() * 3);
+      for (let b = 0; b < burstCount; b++) {
+        const delay = b * (0.012 + Math.random() * 0.018);
+        const duration = 0.025 + Math.random() * 0.025;
+        const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        for (let i = 0; i < bufferSize; i++) {
+          const env = Math.pow(1 - i / bufferSize, 2.2);
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = mode.freqBase + (Math.random() - 0.5) * 900;
+        filter.Q.value = mode.q;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime((0.35 + Math.random() * 0.25) * intensity, now + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now + delay);
+      }
+    }
+
+    // 合成慢回彈氣泡與軟膠揉捏聲
+    let lastSquishSoundTime = 0;
+    function playSquishSound(isRelease = false) {
+      if (!soundEnabled) return;
+      initAudio();
+      const now = audioCtx.currentTime;
+      if (!isRelease && now - lastSquishSoundTime < 0.14) return;
+      lastSquishSoundTime = now;
+
+      const duration = isRelease ? 0.35 : 0.16;
+      const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      for (let i = 0; i < bufferSize; i++) {
+        const t = i / bufferSize;
+        const env = Math.sin(t * Math.PI);
+        data[i] = (Math.random() * 2 - 1) * env * 0.35;
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(isRelease ? 420 : 320, now);
+      filter.frequency.exponentialRampToValueAtTime(isRelease ? 850 : 180, now + duration);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(isRelease ? 0.14 : 0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    }
+
+    // 奶油條幾何與網格物理點
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let width = 0, height = 0;
+    let barRect = { x: 0, y: 0, w: 145, h: 370, r: 24 };
+
+    const COLS = 10;
+    const ROWS = 24;
+    let points = [];     // 軟膠頂點網格（慢回彈）
+    let shards = [];     // 脆皮不規則碎片
+    let crumbs = [];     // 飛散的小碎屑
+    let isPointerDown = false;
+    let pointerPos = { x: 0, y: 0 };
+    let totalShards = 0;
+    let crackedCount = 0;
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      barRect.w = Math.min(152, width * 0.38);
+      barRect.h = Math.min(390, height * 0.72);
+      barRect.x = (width - barRect.w) / 2;
+      barRect.y = (height - barRect.h) / 2;
+      barRect.r = 22;
+
+      initSquishy();
+    }
+
+    function initSquishy() {
+      points = [];
+      for (let r = 0; r <= ROWS; r++) {
+        const row = [];
+        for (let c = 0; c <= COLS; c++) {
+          const ox = barRect.x + (c / COLS) * barRect.w;
+          const oy = barRect.y + (r / ROWS) * barRect.h;
+          row.push({ ox, oy, x: ox, y: oy, vx: 0, vy: 0 });
+        }
+        points.push(row);
+      }
+      buildCrispyShell();
+    }
+
+    // 生成不規則多邊形脆皮碎片（Voronoi 近似網格抖動）
+    function buildCrispyShell() {
+      shards = [];
+      crumbs = [];
+      crackedCount = 0;
+
+      const sCols = 5;
+      const sRows = 12;
+      const grid = [];
+
+      for (let r = 0; r <= sRows; r++) {
+        const row = [];
+        for (let c = 0; c <= sCols; c++) {
+          const u = c / sCols;
+          const v = r / sRows;
+          // 邊緣對齊，內部加入自然不規則偏移
+          const jitterU = (c === 0 || c === sCols) ? 0 : (Math.random() - 0.5) * (0.65 / sCols);
+          const jitterV = (r === 0 || r === sRows) ? 0 : (Math.random() - 0.5) * (0.65 / sRows);
+          row.push({ u: u + jitterU, v: v + jitterV });
+        }
+        grid.push(row);
+      }
+
+      for (let r = 0; r < sRows; r++) {
+        for (let c = 0; c < sCols; c++) {
+          const p00 = grid[r][c];
+          const p10 = grid[r][c + 1];
+          const p11 = grid[r + 1][c + 1];
+          const p01 = grid[r + 1][c];
+
+          // 隨機沿對角線切分為兩個三角形或多邊形，模擬真實脆皮不規則裂紋
+          if (Math.random() > 0.35) {
+            if (Math.random() > 0.5) {
+              addShard([p00, p10, p11]);
+              addShard([p00, p11, p01]);
+            } else {
+              addShard([p00, p10, p01]);
+              addShard([p10, p11, p01]);
+            }
+          } else {
+            addShard([p00, p10, p11, p01]);
+          }
+        }
+      }
+
+      totalShards = shards.length;
+      updateStatus();
+    }
+
+    function addShard(uvList) {
+      let cu = 0, cv = 0;
+      uvList.forEach(p => { cu += p.u; cv += p.v; });
+      cu /= uvList.length;
+      cv /= uvList.length;
+
+      shards.push({
+        uvs: uvList,
+        cu,
+        cv,
+        cracked: false,
+        lift: 0,           // 翹起高度
+        tiltAngle: (Math.random() - 0.5) * 0.35,
+        shiftX: 0,
+        shiftY: 0,
+        targetShiftX: (Math.random() - 0.5) * 14,
+        targetShiftY: (Math.random() - 0.5) * 14
+      });
+    }
+
+    function updateStatus() {
+      const pct = totalShards > 0 ? Math.round((crackedCount / totalShards) * 100) : 0;
+      statusText.textContent = `已捏碎 ${pct}% 脆皮 · 慢回彈聲控版`;
+    }
+
+    // 雙線性插值取得軟膠表面目前變形後的座標
+    function getDeformedPoint(u, v) {
+      const clampedU = Math.max(0, Math.min(1, u));
+      const clampedV = Math.max(0, Math.min(1, v));
+      const fx = clampedU * COLS;
+      const fy = clampedV * ROWS;
+      const c0 = Math.min(COLS - 1, Math.floor(fx));
+      const r0 = Math.min(ROWS - 1, Math.floor(fy));
+      const tx = fx - c0;
+      const ty = fy - r0;
+
+      const p00 = points[r0][c0];
+      const p10 = points[r0][c0 + 1];
+      const p01 = points[r0 + 1][c0];
+      const p11 = points[r0 + 1][c0 + 1];
+
+      const x = (1 - tx) * (1 - ty) * p00.x + tx * (1 - ty) * p10.x +
+                (1 - tx) * ty * p01.x + tx * ty * p11.x;
+      const y = (1 - tx) * (1 - ty) * p00.y + tx * (1 - ty) * p10.y +
+                (1 - tx) * ty * p01.y + tx * ty * p11.y;
+      return { x, y };
+    }
+
+    // 施加手指按壓與脆皮破裂判定
+    function applyPress(px, py) {
+      const mode = CRISP_MODES[crispIndex];
+      const pressRadius = mode.radius;
+      let anyDeformed = false;
+
+      for (let r = 0; r <= ROWS; r++) {
+        for (let c = 0; c <= COLS; c++) {
+          const pt = points[r][c];
+          const dx = pt.x - px;
+          const dy = pt.y - py;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < pressRadius * 1.45) {
+            anyDeformed = true;
+            const factor = Math.cos((dist / (pressRadius * 1.45)) * (Math.PI / 2));
+            // 橫向往外擠壓膨脹，模擬手指捏下去奶油從兩側溢出的肉感
+            const pushX = (dx >= 0 ? 1 : -1) * Math.min(Math.abs(dx) * 0.35 + 14, 26) * factor;
+            const pushY = dy * 0.18 * factor;
+
+            pt.x += (pt.ox + pushX - pt.x) * 0.28;
+            pt.y += (pt.oy + pushY - pt.y) * 0.28;
+          }
+        }
+      }
+
+      if (anyDeformed) {
+        playSquishSound(false);
+      }
+
+      // 檢查脆皮碎片是否被壓碎
+      let newlyCracked = 0;
+      shards.forEach(shard => {
+        if (shard.cracked) return;
+        const pos = getDeformedPoint(shard.cu, shard.cv);
+        const dist = Math.hypot(pos.x - px, pos.y - py);
+        if (dist < pressRadius * 0.92) {
+          shard.cracked = true;
+          crackedCount++;
+          newlyCracked++;
+
+          // 產生飛散的小脆皮碎屑
+          for (let k = 0; k < 2; k++) {
+            crumbs.push({
+              x: pos.x + (Math.random() - 0.5) * 14,
+              y: pos.y + (Math.random() - 0.5) * 14,
+              vx: (Math.random() - 0.5) * 3.5,
+              vy: -1 - Math.random() * 2.5,
+              size: 2 + Math.random() * 3,
+              rot: Math.random() * Math.PI,
+              vrot: (Math.random() - 0.5) * 0.2,
+              alpha: 0.9
+            });
+          }
+        }
+      });
+
+      if (newlyCracked > 0) {
+        playCrackSound(Math.min(1.3, 0.75 + newlyCracked * 0.15));
+        if (navigator.vibrate) {
+          navigator.vibrate(14);
+        }
+        updateStatus();
+        hintBadge.style.opacity = '0';
+      }
+    }
+
+    // 物理更新：慢回彈與碎片翹起動畫
+    function updatePhysics() {
+      if (isPointerDown) {
+        applyPress(pointerPos.x, pointerPos.y);
+      }
+
+      // 慢回彈（Slow-rising）：放開時以非常療癒的阻尼速度慢慢恢復原狀
+      const returnSpeed = isPointerDown ? 0.015 : 0.032;
+      for (let r = 0; r <= ROWS; r++) {
+        for (let c = 0; c <= COLS; c++) {
+          const pt = points[r][c];
+          pt.x += (pt.ox - pt.x) * returnSpeed;
+          pt.y += (pt.oy - pt.y) * returnSpeed;
+        }
+      }
+
+      // 碎裂後的脆皮片會向外微翹、產生縫隙
+      shards.forEach(shard => {
+        if (shard.cracked) {
+          shard.lift += (1 - shard.lift) * 0.18;
+          shard.shiftX += (shard.targetShiftX - shard.shiftX) * 0.16;
+          shard.shiftY += (shard.targetShiftY - shard.shiftY) * 0.16;
+        }
+      });
+
+      // 碎屑掉落動畫
+      for (let i = crumbs.length - 1; i >= 0; i--) {
+        const cb = crumbs[i];
+        cb.x += cb.vx;
+        cb.y += cb.vy;
+        cb.vy += 0.18;
+        cb.rot += cb.vrot;
+        cb.alpha -= 0.022;
+        if (cb.alpha <= 0) crumbs.splice(i, 1);
+      }
+    }
+
+    // 繪製圓角矩形軟膠外輪廓路徑
+    function traceDeformedOutline() {
+      const topLeft = points[0][0];
+      const topRight = points[0][COLS];
+      const bottomRight = points[ROWS][COLS];
+      const bottomLeft = points[ROWS][0];
+
+      ctx.beginPath();
+      // 上邊
+      ctx.moveTo(topLeft.x + barRect.r, topLeft.y);
+      for (let c = 1; c < COLS; c++) {
+        ctx.lineTo(points[0][c].x, points[0][c].y);
+      }
+      ctx.quadraticCurveTo(topRight.x, topRight.y, topRight.x, topRight.y + barRect.r);
+
+      // 右邊
+      for (let r = 1; r < ROWS; r++) {
+        ctx.lineTo(points[r][COLS].x, points[r][COLS].y);
+      }
+      ctx.quadraticCurveTo(bottomRight.x, bottomRight.y, bottomRight.x - barRect.r, bottomRight.y);
+
+      // 下邊
+      for (let c = COLS - 1; c > 0; c--) {
+        ctx.lineTo(points[ROWS][c].x, points[ROWS][c].y);
+      }
+      ctx.quadraticCurveTo(bottomLeft.x, bottomLeft.y, bottomLeft.x, bottomLeft.y - barRect.r);
+
+      // 左邊
+      for (let r = ROWS - 1; r > 0; r--) {
+        ctx.lineTo(points[r][0].x, points[r][0].y);
+      }
+      ctx.quadraticCurveTo(topLeft.x, topLeft.y, topLeft.x + barRect.r, topLeft.y);
+      ctx.closePath();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+
+      // 1. 桌面柔和陰影
+      ctx.save();
+      ctx.shadowColor = 'rgba(85, 65, 42, 0.22)';
+      ctx.shadowBlur = 28;
+      ctx.shadowOffsetX = 6;
+      ctx.shadowOffsetY = 16;
+      traceDeformedOutline();
+      ctx.fillStyle = currentFlavor.bodyMid;
+      ctx.fill();
+      ctx.restore();
+
+      // 2. 半透明奶油軟膠本體與立體高光
+      ctx.save();
+      traceDeformedOutline();
+      ctx.clip();
+
+      const grad = ctx.createLinearGradient(barRect.x, barRect.y, barRect.x + barRect.w, barRect.y + barRect.h);
+      grad.addColorStop(0, currentFlavor.bodyLight);
+      grad.addColorStop(0.45, currentFlavor.bodyMid);
+      grad.addColorStop(1, currentFlavor.bodyDark);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // 內部霧面透出的「BUTTER」字樣（隨中心點形變移動）
+      const centerPt = getDeformedPoint(0.5, 0.5);
+      ctx.save();
+      ctx.translate(centerPt.x, centerPt.y);
+      ctx.rotate(-Math.PI / 2);
+      ctx.font = `900 ${Math.round(barRect.w * 0.24)}px "Arial Black", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = currentFlavor.textColor;
+      ctx.filter = 'blur(1.4px)';
+      ctx.fillText(currentFlavor.name, 0, 0);
+      ctx.restore();
+
+      // 捏壓時的深色凹陷陰影（增加指壓立體感）
+      if (isPointerDown) {
+        const dentGrad = ctx.createRadialGradient(
+          pointerPos.x, pointerPos.y, 4,
+          pointerPos.x, pointerPos.y, 65
+        );
+        dentGrad.addColorStop(0, 'rgba(130, 95, 30, 0.28)');
+        dentGrad.addColorStop(1, 'rgba(130, 95, 30, 0)');
+        ctx.fillStyle = dentGrad;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      // 軟膠邊緣高光反光條
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 6;
+      traceDeformedOutline();
+      ctx.stroke();
+
+      ctx.restore();
+
+      // 3. 繪製外層半透明磨砂脆皮（未裂開時貼合，裂開後產生縫隙與翹起邊緣）
+      shards.forEach(shard => {
+        const center = getDeformedPoint(shard.cu, shard.cv);
+        const scale = shard.cracked ? (1 - shard.lift * 0.08) : 1.005;
+
+        ctx.save();
+        ctx.translate(center.x + shard.shiftX * shard.lift, center.y + shard.shiftY * shard.lift);
+        if (shard.cracked) {
+          ctx.rotate(shard.tiltAngle * shard.lift);
+        }
+
+        ctx.beginPath();
+        shard.uvs.forEach((uv, idx) => {
+          const pt = getDeformedPoint(uv.u, uv.v);
+          const lx = (pt.x - center.x) * scale;
+          const ly = (pt.y - center.y) * scale;
+          if (idx === 0) ctx.moveTo(lx, ly);
+          else ctx.lineTo(lx, ly);
+        });
+        ctx.closePath();
+
+        if (shard.cracked) {
+          // 裂開後的碎片陰影與乳白翹起邊緣
+          ctx.shadowColor = 'rgba(70, 55, 35, 0.22)';
+          ctx.shadowBlur = 6;
+          ctx.shadowOffsetX = 2;
+          ctx.shadowOffsetY = 4;
+          ctx.fillStyle = 'rgba(255, 254, 248, 0.78)';
+          ctx.fill();
+
+          ctx.shadowColor = 'transparent';
+          ctx.strokeStyle = currentFlavor.shellEdge;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        } else {
+          // 完整未破的半透明蠟質脆皮
+          ctx.fillStyle = currentFlavor.shellFill;
+          ctx.fill();
+        }
+
+        ctx.restore();
+      });
+
+      // 4. 飛散的小碎屑
+      crumbs.forEach(cb => {
+        ctx.save();
+        ctx.translate(cb.x, cb.y);
+        ctx.rotate(cb.rot);
+        ctx.fillStyle = `rgba(255, 253, 245, ${cb.alpha})`;
+        ctx.fillRect(-cb.size / 2, -cb.size / 2, cb.size, cb.size * 0.7);
+        ctx.restore();
+      });
+    }
+
+    function loop() {
+      updatePhysics();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // 觸控與滑鼠事件
+    function getEventPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      initAudio();
+      isPointerDown = true;
+      pointerPos = getEventPos(e);
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!isPointerDown) return;
+      pointerPos = getEventPos(e);
+    });
+
+    function handlePointerUp() {
+      if (isPointerDown) {
+        isPointerDown = false;
+        playSquishSound(true);
+      }
+    }
+
+    canvas.addEventListener('pointerup', handlePointerUp);
+    canvas.addEventListener('pointercancel', handlePointerUp);
+
+    // 按鈕互動
+    recoatBtn.addEventListener('click', () => {
+      initAudio();
+      buildCrispyShell();
+      playCrackSound(0.5);
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? '🔊 音效開' : '🔇 靜音';
+    });
+
+    crispBtn.addEventListener('click', () => {
+      crispIndex = (crispIndex + 1) % CRISP_MODES.length;
+      crispBtn.textContent = CRISP_MODES[crispIndex].label;
+      buildCrispyShell();
+    });
+
+    document.querySelectorAll('.flavor-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.flavor-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFlavor = FLAVORS[btn.dataset.flavor];
+        buildCrispyShell();
+      });
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    loop();
+  </script>
+</body>
+</html>

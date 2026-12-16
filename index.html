@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>奶油脆皮捏捏樂 · 千層無盡耐久版</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 50% 35%, #fffdf8 0%, #f4ece0 65%, #e5d8c5 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      height: 100dvh;
+      overflow: hidden;
+      color: #5c4b3b;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 480px;
+      padding: 14px 16px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .title-box h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #4a3a2a;
+    }
+
+    .title-box p {
+      margin: 3px 0 0;
+      font-size: 11.5px;
+      color: #8c7762;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls-right {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px solid #e0d2c0;
+      border-radius: 20px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #5c4b3b;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(92, 75, 59, 0.08);
+      transition: transform 0.1s ease, background 0.2s;
+    }
+
+    .pill-btn.active-mode {
+      background: #fff6db;
+      border-color: #e6b84c;
+      color: #6b4914;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.94);
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .hint-badge {
+      position: absolute;
+      bottom: 10px;
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(6px);
+      padding: 6px 14px;
+      border-radius: 16px;
+      font-size: 12px;
+      color: #7d6854;
+      pointer-events: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      transition: opacity 0.4s ease;
+    }
+
+    .bottom-bar {
+      width: 100%;
+      max-width: 480px;
+      padding: 8px 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .flavor-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .flavor-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .flavor-btn.active {
+      transform: scale(1.2);
+      border-color: #6e5641;
+    }
+
+    .recoat-btn {
+      width: 100%;
+      max-width: 290px;
+      padding: 13px 20px;
+      border: none;
+      border-radius: 26px;
+      background: linear-gradient(135deg, #ffdf78 0%, #f5bd41 100%);
+      color: #4d3818;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      box-shadow: 0 6px 16px rgba(224, 168, 46, 0.35), inset 0 2px 2px rgba(255,255,255,0.6);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .recoat-btn:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="title-box">
+      <h1>🧈 千層奶油脆皮捏捏樂</h1>
+      <p id="status-text">已捏 0 下 · 剩餘 1008 片三層厚脆皮</p>
+    </div>
+    <div class="controls-right">
+      <button class="pill-btn active-mode" id="refreeze-btn">❄️ 自動回脆</button>
+      <button class="pill-btn" id="sound-btn">🔊 音效開</button>
+    </div>
+  </div>
+
+  <div class="canvas-wrapper">
+    <canvas id="squishyCanvas"></canvas>
+    <div class="hint-badge" id="hint-badge">👆 超過 1000 片三層厚脆皮，慢慢捏超解壓</div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="flavor-row">
+      <button class="flavor-btn active" data-flavor="butter" style="background: #f6e58d;" title="原味奶油"></button>
+      <button class="flavor-btn" data-flavor="strawberry" style="background: #ffb8c6;" title="草莓牛奶"></button>
+      <button class="flavor-btn" data-flavor="matcha" style="background: #b8d89c;" title="抹茶生巧"></button>
+      <button class="flavor-btn" data-flavor="blueberry" style="background: #b8c9f5;" title="藍莓優格"></button>
+    </div>
+    <button class="recoat-btn" id="recoat-btn">✨ 整條重新裹上三層厚脆皮</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('squishyCanvas');
+    const ctx = canvas.getContext('2d');
+    const statusText = document.getElementById('status-text');
+    const hintBadge = document.getElementById('hint-badge');
+    const recoatBtn = document.getElementById('recoat-btn');
+    const soundBtn = document.getElementById('sound-btn');
+    const refreezeBtn = document.getElementById('refreeze-btn');
+
+    const FLAVORS = {
+      butter: {
+        name: 'BUTTER',
+        bodyLight: '#fff6be',
+        bodyMid: '#f5df7b',
+        bodyDark: '#dfc04d',
+        textColor: 'rgba(82, 118, 148, 0.36)',
+        shellFill: 'rgba(255, 253, 245, 0.68)',
+        shellEdge: 'rgba(255, 255, 255, 0.95)'
+      },
+      strawberry: {
+        name: 'STRAWBERRY',
+        bodyLight: '#ffe1e8',
+        bodyMid: '#f8b4c4',
+        bodyDark: '#df859b',
+        textColor: 'rgba(150, 55, 82, 0.32)',
+        shellFill: 'rgba(255, 248, 250, 0.68)',
+        shellEdge: 'rgba(255, 255, 255, 0.95)'
+      },
+      matcha: {
+        name: 'MATCHA',
+        bodyLight: '#e3f2d3',
+        bodyMid: '#b5d694',
+        bodyDark: '#87ae63',
+        textColor: 'rgba(55, 88, 42, 0.34)',
+        shellFill: 'rgba(250, 254, 246, 0.68)',
+        shellEdge: 'rgba(255, 255, 255, 0.95)'
+      },
+      blueberry: {
+        name: 'BLUEBERRY',
+        bodyLight: '#e4ebff',
+        bodyMid: '#b4c5f5',
+        bodyDark: '#7f96d8',
+        textColor: 'rgba(56, 72, 130, 0.34)',
+        shellFill: 'rgba(248, 250, 255, 0.68)',
+        shellEdge: 'rgba(255, 255, 255, 0.95)'
+      }
+    };
+
+    let currentFlavor = FLAVORS.butter;
+    let autoRefreeze = true; // 自動重新結霜回脆，實現無限耐捏
+    let soundEnabled = true;
+    let totalPresses = 0;
+
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // 依破裂階段調整音色（stage 1: 高頻微裂, stage 2: 中高頻龜裂, stage 3: 飽滿剝離喀嚓）
+    let lastCrackTime = 0;
+    function playCrackSound(stage = 3) {
+      if (!soundEnabled) return;
+      initAudio();
+      const now = audioCtx.currentTime;
+      if (now - lastCrackTime < 0.036) return;
+      lastCrackTime = now;
+
+      const freqMap = { 1: 3100, 2: 2450, 3: 1950 };
+      const gainMap = { 1: 0.24, 2: 0.36, 3: 0.48 };
+      const baseFreq = freqMap[stage] || 2200;
+      const baseGain = gainMap[stage] || 0.35;
+
+      const burstCount = stage === 3 ? 2 : 1;
+      for (let b = 0; b < burstCount; b++) {
+        const delay = b * (0.009 + Math.random() * 0.012);
+        const duration = 0.018 + Math.random() * 0.02;
+        const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        for (let i = 0; i < bufferSize; i++) {
+          const env = Math.pow(1 - i / bufferSize, 2.5);
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = baseFreq + (Math.random() - 0.5) * 900;
+        filter.Q.value = 4.2;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(baseGain * (0.85 + Math.random() * 0.3), now + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now + delay);
+      }
+    }
+
+    let lastSquishSoundTime = 0;
+    function playSquishSound(isRelease = false) {
+      if (!soundEnabled) return;
+      initAudio();
+      const now = audioCtx.currentTime;
+      if (!isRelease && now - lastSquishSoundTime < 0.16) return;
+      lastSquishSoundTime = now;
+
+      const duration = isRelease ? 0.38 : 0.15;
+      const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      for (let i = 0; i < bufferSize; i++) {
+        const t = i / bufferSize;
+        const env = Math.sin(t * Math.PI);
+        data[i] = (Math.random() * 2 - 1) * env * 0.3;
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(isRelease ? 400 : 300, now);
+      filter.frequency.exponentialRampToValueAtTime(isRelease ? 820 : 170, now + duration);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(isRelease ? 0.13 : 0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    }
+
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let width = 0, height = 0;
+    let barRect = { x: 0, y: 0, w: 175, h: 410, r: 24 };
+
+    const COLS = 14;
+    const ROWS = 32;
+    let points = [];
+    let shards = [];
+    let crumbs = [];
+    let isPointerDown = false;
+    let pointerPos = { x: 0, y: 0 };
+    let totalShards = 0;
+    let crackedCount = 0;
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 加寬加大奶油條本體，容納超過 1000 片超微細結晶
+      barRect.w = Math.min(182, width * 0.48);
+      barRect.h = Math.min(430, height * 0.76);
+      barRect.x = (width - barRect.w) / 2;
+      barRect.y = (height - barRect.h) / 2;
+      barRect.r = 24;
+
+      initSquishy();
+    }
+
+    function initSquishy() {
+      points = [];
+      for (let r = 0; r <= ROWS; r++) {
+        const row = [];
+        for (let c = 0; c <= COLS; c++) {
+          const ox = barRect.x + (c / COLS) * barRect.w;
+          const oy = barRect.y + (r / ROWS) * barRect.h;
+          row.push({ ox, oy, x: ox, y: oy });
+        }
+        points.push(row);
+      }
+      buildCrispyShell();
+    }
+
+    // 14 x 36 雙三角切分 = 1,008 片微細結晶，每片具備 3 層耐久度
+    function buildCrispyShell() {
+      shards = [];
+      crumbs = [];
+      crackedCount = 0;
+
+      const sCols = 14;
+      const sRows = 36;
+      const grid = [];
+
+      for (let r = 0; r <= sRows; r++) {
+        const row = [];
+        for (let c = 0; c <= sCols; c++) {
+          const u = c / sCols;
+          const v = r / sRows;
+          const jitterU = (c === 0 || c === sCols) ? 0 : (Math.random() - 0.5) * (0.62 / sCols);
+          const jitterV = (r === 0 || r === sRows) ? 0 : (Math.random() - 0.5) * (0.62 / sRows);
+          row.push({ u: u + jitterU, v: v + jitterV });
+        }
+        grid.push(row);
+      }
+
+      for (let r = 0; r < sRows; r++) {
+        for (let c = 0; c < sCols; c++) {
+          const p00 = grid[r][c];
+          const p10 = grid[r][c + 1];
+          const p11 = grid[r + 1][c + 1];
+          const p01 = grid[r + 1][c];
+
+          if (Math.random() > 0.5) {
+            addShard([p00, p10, p11]);
+            addShard([p00, p11, p01]);
+          } else {
+            addShard([p00, p10, p01]);
+            addShard([p10, p11, p01]);
+          }
+        }
+      }
+
+      totalShards = shards.length;
+      updateStatus();
+    }
+
+    function addShard(uvList) {
+      let cu = 0, cv = 0;
+      uvList.forEach(p => { cu += p.u; cv += p.v; });
+      cu /= uvList.length;
+      cv /= uvList.length;
+
+      shards.push({
+        uvs: uvList,
+        cu,
+        cv,
+        hp: 3,               // 三段式破裂：3(完整) -> 2(微裂) -> 1(龜裂) -> 0(完全剝離)
+        cracked: false,
+        crackedAt: 0,
+        lastHitTime: 0,
+        lift: 0,
+        tiltAngle: (Math.random() - 0.5) * 0.34,
+        shiftX: 0,
+        shiftY: 0,
+        targetShiftX: (Math.random() - 0.5) * 9,
+        targetShiftY: (Math.random() - 0.5) * 9
+      });
+    }
+
+    function updateStatus() {
+      const remaining = Math.max(0, totalShards - crackedCount);
+      statusText.textContent = `已捏 ${totalPresses} 下 · 剩餘 ${remaining}/${totalShards} 片`;
+    }
+
+    function getDeformedPoint(u, v) {
+      const clampedU = Math.max(0, Math.min(1, u));
+      const clampedV = Math.max(0, Math.min(1, v));
+      const fx = clampedU * COLS;
+      const fy = clampedV * ROWS;
+      const c0 = Math.min(COLS - 1, Math.floor(fx));
+      const r0 = Math.min(ROWS - 1, Math.floor(fy));
+      const tx = fx - c0;
+      const ty = fy - r0;
+
+      const p00 = points[r0][c0];
+      const p10 = points[r0][c0 + 1];
+      const p01 = points[r0 + 1][c0];
+      const p11 = points[r0 + 1][c0 + 1];
+
+      const x = (1 - tx) * (1 - ty) * p00.x + tx * (1 - ty) * p10.x +
+                (1 - tx) * ty * p01.x + tx * ty * p11.x;
+      const y = (1 - tx) * (1 - ty) * p00.y + tx * (1 - ty) * p10.y +
+                (1 - tx) * ty * p01.y + tx * ty * p11.y;
+      return { x, y };
+    }
+
+    function applyPress(px, py) {
+      const pressRadius = 21; // 極小精準指尖半徑，每次只捏碎極小局部
+      const now = performance.now();
+      let anyDeformed = false;
+
+      // 軟膠局部凹陷與兩側擠壓膨脹
+      const deformRadius = 46;
+      for (let r = 0; r <= ROWS; r++) {
+        for (let c = 0; c <= COLS; c++) {
+          const pt = points[r][c];
+          const dx = pt.x - px;
+          const dy = pt.y - py;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < deformRadius) {
+            anyDeformed = true;
+            const factor = Math.cos((dist / deformRadius) * (Math.PI / 2));
+            const pushX = (dx >= 0 ? 1 : -1) * Math.min(Math.abs(dx) * 0.3 + 11, 22) * factor;
+            const pushY = dy * 0.15 * factor;
+
+            pt.x += (pt.ox + pushX - pt.x) * 0.25;
+            pt.y += (pt.oy + pushY - pt.y) * 0.25;
+          }
+        }
+      }
+
+      if (anyDeformed) {
+        playSquishSound(false);
+      }
+
+      // 找出距離指尖最近的碎片，每次僅觸發 1～2 片的一段破裂
+      const candidates = [];
+      for (let i = 0; i < shards.length; i++) {
+        const shard = shards[i];
+        if (shard.cracked) continue;
+        if (now - shard.lastHitTime < 220) continue; // 同一片需持續揉壓或換角度才進入下一段破裂
+        const pos = getDeformedPoint(shard.cu, shard.cv);
+        const dist = Math.hypot(pos.x - px, pos.y - py);
+        if (dist < pressRadius) {
+          candidates.push({ shard, pos, dist });
+        }
+      }
+
+      candidates.sort((a, b) => a.dist - b.dist);
+
+      let highestStageTriggered = 0;
+      const maxPerTick = 2;
+
+      for (let i = 0; i < Math.min(candidates.length, maxPerTick); i++) {
+        const { shard, pos } = candidates[i];
+        shard.lastHitTime = now;
+        shard.hp -= 1;
+        totalPresses += 1;
+
+        if (shard.hp <= 0) {
+          shard.cracked = true;
+          shard.crackedAt = now;
+          crackedCount++;
+          highestStageTriggered = Math.max(highestStageTriggered, 3);
+
+          crumbs.push({
+            x: pos.x + (Math.random() - 0.5) * 8,
+            y: pos.y + (Math.random() - 0.5) * 8,
+            vx: (Math.random() - 0.5) * 2.6,
+            vy: -0.7 - Math.random() * 2.0,
+            size: 1.5 + Math.random() * 2.0,
+            rot: Math.random() * Math.PI,
+            vrot: (Math.random() - 0.5) * 0.2,
+            alpha: 0.88
+          });
+        } else if (shard.hp === 1) {
+          highestStageTriggered = Math.max(highestStageTriggered, 2);
+        } else {
+          highestStageTriggered = Math.max(highestStageTriggered, 1);
+        }
+      }
+
+      if (highestStageTriggered > 0) {
+        playCrackSound(highestStageTriggered);
+        if (navigator.vibrate) {
+          navigator.vibrate(highestStageTriggered === 3 ? 11 : 6);
+        }
+        updateStatus();
+        hintBadge.style.opacity = '0';
+      }
+    }
+
+    function updatePhysics() {
+      const now = performance.now();
+      if (isPointerDown) {
+        applyPress(pointerPos.x, pointerPos.y);
+      }
+
+      // 慢回彈（Slow-rising）
+      const returnSpeed = isPointerDown ? 0.011 : 0.026;
+      for (let r = 0; r <= ROWS; r++) {
+        for (let c = 0; c <= COLS; c++) {
+          const pt = points[r][c];
+          pt.x += (pt.ox - pt.x) * returnSpeed;
+          pt.y += (pt.oy - pt.y) * returnSpeed;
+        }
+      }
+
+      let refrozeAny = false;
+      shards.forEach(shard => {
+        if (shard.cracked) {
+          // 若開啟「自動回脆」，捏碎後約 6.5 秒會慢慢重新結出一層新薄脆霜
+          if (autoRefreeze && !isPointerDown && now - shard.crackedAt > 6500) {
+            shard.lift -= 0.025;
+            shard.shiftX *= 0.92;
+            shard.shiftY *= 0.92;
+            if (shard.lift <= 0.02) {
+              shard.cracked = false;
+              shard.hp = 2; // 重新結霜的薄脆層具備 2 層耐久
+              shard.lift = 0;
+              shard.shiftX = 0;
+              shard.shiftY = 0;
+              crackedCount = Math.max(0, crackedCount - 1);
+              refrozeAny = true;
+            }
+          } else {
+            shard.lift += (1 - shard.lift) * 0.16;
+            shard.shiftX += (shard.targetShiftX - shard.shiftX) * 0.15;
+            shard.shiftY += (shard.targetShiftY - shard.shiftY) * 0.15;
+          }
+        }
+      });
+
+      if (refrozeAny) {
+        updateStatus();
+      }
+
+      for (let i = crumbs.length - 1; i >= 0; i--) {
+        const cb = crumbs[i];
+        cb.x += cb.vx;
+        cb.y += cb.vy;
+        cb.vy += 0.18;
+        cb.rot += cb.vrot;
+        cb.alpha -= 0.025;
+        if (cb.alpha <= 0) crumbs.splice(i, 1);
+      }
+    }
+
+    function traceDeformedOutline() {
+      const topLeft = points[0][0];
+      const topRight = points[0][COLS];
+      const bottomRight = points[ROWS][COLS];
+      const bottomLeft = points[ROWS][0];
+
+      ctx.beginPath();
+      ctx.moveTo(topLeft.x + barRect.r, topLeft.y);
+      for (let c = 1; c < COLS; c++) {
+        ctx.lineTo(points[0][c].x, points[0][c].y);
+      }
+      ctx.quadraticCurveTo(topRight.x, topRight.y, topRight.x, topRight.y + barRect.r);
+
+      for (let r = 1; r < ROWS; r++) {
+        ctx.lineTo(points[r][COLS].x, points[r][COLS].y);
+      }
+      ctx.quadraticCurveTo(bottomRight.x, bottomRight.y, bottomRight.x - barRect.r, bottomRight.y);
+
+      for (let c = COLS - 1; c > 0; c--) {
+        ctx.lineTo(points[ROWS][c].x, points[ROWS][c].y);
+      }
+      ctx.quadraticCurveTo(bottomLeft.x, bottomLeft.y, bottomLeft.x, bottomLeft.y - barRect.r);
+
+      for (let r = ROWS - 1; r > 0; r--) {
+        ctx.lineTo(points[r][0].x, points[r][0].y);
+      }
+      ctx.quadraticCurveTo(topLeft.x, topLeft.y, topLeft.x + barRect.r, topLeft.y);
+      ctx.closePath();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+
+      // 1. 桌面柔和陰影
+      ctx.save();
+      ctx.shadowColor = 'rgba(85, 65, 42, 0.22)';
+      ctx.shadowBlur = 28;
+      ctx.shadowOffsetX = 6;
+      ctx.shadowOffsetY = 16;
+      traceDeformedOutline();
+      ctx.fillStyle = currentFlavor.bodyMid;
+      ctx.fill();
+      ctx.restore();
+
+      // 2. 奶油軟膠本體
+      ctx.save();
+      traceDeformedOutline();
+      ctx.clip();
+
+      const grad = ctx.createLinearGradient(barRect.x, barRect.y, barRect.x + barRect.w, barRect.y + barRect.h);
+      grad.addColorStop(0, currentFlavor.bodyLight);
+      grad.addColorStop(0.45, currentFlavor.bodyMid);
+      grad.addColorStop(1, currentFlavor.bodyDark);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      const centerPt = getDeformedPoint(0.5, 0.5);
+      ctx.save();
+      ctx.translate(centerPt.x, centerPt.y);
+      ctx.rotate(-Math.PI / 2);
+      ctx.font = `900 ${Math.round(barRect.w * 0.22)}px "Arial Black", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = currentFlavor.textColor;
+      ctx.filter = 'blur(1.4px)';
+      ctx.fillText(currentFlavor.name, 0, 0);
+      ctx.restore();
+
+      if (isPointerDown) {
+        const dentGrad = ctx.createRadialGradient(
+          pointerPos.x, pointerPos.y, 4,
+          pointerPos.x, pointerPos.y, 56
+        );
+        dentGrad.addColorStop(0, 'rgba(130, 95, 30, 0.26)');
+        dentGrad.addColorStop(1, 'rgba(130, 95, 30, 0)');
+        ctx.fillStyle = dentGrad;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 6;
+      traceDeformedOutline();
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. 繪製 1,008 片三層脆皮（完整 -> 初裂細紋 -> 龜裂白網 -> 翹起剝離）
+      shards.forEach(shard => {
+        const center = getDeformedPoint(shard.cu, shard.cv);
+        const scale = shard.cracked ? (1 - shard.lift * 0.08) : 1.008;
+
+        ctx.save();
+        ctx.translate(center.x + shard.shiftX * shard.lift, center.y + shard.shiftY * shard.lift);
+        if (shard.cracked) {
+          ctx.rotate(shard.tiltAngle * shard.lift);
+        }
+
+        ctx.beginPath();
+        shard.uvs.forEach((uv, idx) => {
+          const pt = getDeformedPoint(uv.u, uv.v);
+          const lx = (pt.x - center.x) * scale;
+          const ly = (pt.y - center.y) * scale;
+          if (idx === 0) ctx.moveTo(lx, ly);
+          else ctx.lineTo(lx, ly);
+        });
+        ctx.closePath();
+
+        if (shard.cracked) {
+          ctx.shadowColor = 'rgba(70, 55, 35, 0.2)';
+          ctx.shadowBlur = 4;
+          ctx.shadowOffsetX = 1.2;
+          ctx.shadowOffsetY = 2.8;
+          ctx.fillStyle = 'rgba(255, 254, 248, 0.82)';
+          ctx.fill();
+
+          ctx.shadowColor = 'transparent';
+          ctx.strokeStyle = currentFlavor.shellEdge;
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        } else if (shard.hp === 1) {
+          // 第二階段：明顯白霜龜裂
+          ctx.fillStyle = 'rgba(255, 254, 248, 0.78)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+        } else if (shard.hp === 2) {
+          // 第一階段：細微初裂痕
+          ctx.fillStyle = 'rgba(255, 254, 248, 0.72)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+        } else {
+          // 完整未破
+          ctx.fillStyle = currentFlavor.shellFill;
+          ctx.fill();
+        }
+
+        ctx.restore();
+      });
+
+      // 4. 飛散碎屑
+      crumbs.forEach(cb => {
+        ctx.save();
+        ctx.translate(cb.x, cb.y);
+        ctx.rotate(cb.rot);
+        ctx.fillStyle = `rgba(255, 253, 245, ${cb.alpha})`;
+        ctx.fillRect(-cb.size / 2, -cb.size / 2, cb.size, cb.size * 0.7);
+        ctx.restore();
+      });
+    }
+
+    function loop() {
+      updatePhysics();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function getEventPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      initAudio();
+      isPointerDown = true;
+      pointerPos = getEventPos(e);
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!isPointerDown) return;
+      pointerPos = getEventPos(e);
+    });
+
+    function handlePointerUp() {
+      if (isPointerDown) {
+        isPointerDown = false;
+        playSquishSound(true);
+      }
+    }
+
+    canvas.addEventListener('pointerup', handlePointerUp);
+    canvas.addEventListener('pointercancel', handlePointerUp);
+
+    recoatBtn.addEventListener('click', () => {
+      initAudio();
+      buildCrispyShell();
+      playCrackSound(2);
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? '🔊 音效開' : '🔇 靜音';
+    });
+
+    refreezeBtn.addEventListener('click', () => {
+      autoRefreeze = !autoRefreeze;
+      refreezeBtn.textContent = autoRefreeze ? '❄️ 自動回脆' : '🧱 挑戰全破';
+      refreezeBtn.classList.toggle('active-mode', autoRefreeze);
+    });
+
+    document.querySelectorAll('.flavor-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.flavor-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFlavor = FLAVORS[btn.dataset.flavor];
+        buildCrispyShell();
+      });
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    loop();
+  </script>
+</body>
+</html>
